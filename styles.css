@@ -209,3 +209,7 @@ select.in option{background:#0C1322}
 .noanim,.noanim *{animation:none!important}
 .invT{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}.invT .v{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:4px 0}.invT .s{font-size:12px;color:var(--mut)}.invR{text-align:right}.invR small{display:block;color:var(--mut);font-size:12px}.invR b{font-size:18px}
 @media (max-width:520px){.invT .v{font-size:26px}.invR b{font-size:15px}}
+.favSeg{margin:-4px 0 12px}.favSeg button{padding:10px}
+.fvB{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;z-index:2}
+.fvB.on{color:#F5A524;border-color:rgba(245,165,36,.6);background:rgba(245,165,36,.15)}
+.favVacio{grid-column:1/-1;padding:24px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:16px}

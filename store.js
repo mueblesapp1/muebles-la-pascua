@@ -68,6 +68,7 @@ export const store = {
   async addGasto(g) { ok(await sb.from('gastos').insert({ ...g, usuario_id: db.usuario?.id })); await this.load(); },
   async liquidar(id) { ok(await sb.from('ventas').update({ liquidado: true, fecha_liquidacion: today() }).eq('id', id)); await this.load(); },
   async setCategorias(l) { ok(await sb.from('config').update({ categorias: l }).eq('id', 1)); db.config.categorias = l; },
+  async setFav(id, v) { ok(await sb.rpc('toggle_favorito', { p_id: id, p_fav: v })); },
   async setTicket(t) { ok(await sb.from('config').update({ ticket: t }).eq('id', 1)); db.config.ticket = t; },
   async setTasa(valor, fuente = 'Manual') { ok(await sb.from('config').update({ tasa: +valor, tasa_fecha: today(), tasa_fuente: fuente }).eq('id', 1)); db.tasa = { valor: +valor, fecha: today(), fuente }; },
   async crearUsuario(u) { ok(await sb.rpc('crear_usuario', { p_email: u.email, p_pass: u.pass, p_nombre: u.nombre, p_rol: u.rol, p_modulos: u.modulos })); await this.load(); },

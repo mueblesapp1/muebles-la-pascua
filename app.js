@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=60';
+import { store, today, daysAgo } from './store.js?v=61';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -122,11 +122,13 @@ V.tablero = () => {
 
 V.vender = () => {
   const q = (window._q || '').toLowerCase();
-  const ps = db().productos.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q));
+  const fav = !!window._fav, nFav = db().productos.filter(p => p.favorito).length;
+  const ps = db().productos.filter(p => (!fav || p.favorito) && (!q || p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q)));
   const tot = totCart();
   return `<div class="grid"><div class="c8 posL" style="grid-column:span 8">
   <input class="in" placeholder="🔎  Buscar producto…" value="${esc(window._q || '')}" oninput="window._q=this.value;App.part()" style="margin-bottom:14px;padding:15px 18px;font-size:16px" ${window._q ? 'autofocus' : ''}>
-  <div class="tiles" id="res">${ps.map((p, i) => `<div class="tile" style="animation-delay:${i * 25}ms;${p.stock <= 0 && !p.varios ? 'opacity:.4' : ''}" onclick="App.addCart('${p.id}')"><div class="ic">${p.icono}</div><b>${esc(p.nombre)}</b><small>${p.varios ? 'Precio libre' : esc(p.categoria) + ' · ' + p.stock + ' disp.'}</small><div class="row"><span class="pr">${p.varios ? '$ —' : fmt(p.precio)}${+p.precio2 ? `<small style="display:block;font-size:11px;color:var(--mut);font-weight:400">P2 ${fmt(p.precio2)}</small>` : ''}</span><span class="tag t-am">+ Agregar</span></div></div>`).join('')}</div></div>
+  <div class="seg favSeg"><button class="${fav ? '' : 'on'}" onclick="window._fav=0;App.go('vender')">Todos</button><button class="${fav ? 'on' : ''}" onclick="window._fav=1;App.go('vender')">⭐ Favoritos (${nFav})</button></div>
+  <div class="tiles" id="res">${!ps.length && fav ? `<div class="favVacio">${q ? 'Ningún favorito coincide con la búsqueda.' : 'Aún no tienes favoritos. Toca la ☆ de un producto en Todos para agregarlo.'}</div>` : ''}${ps.map((p, i) => `<div class="tile" style="position:relative;animation-delay:${i * 25}ms;${p.stock <= 0 && !p.varios ? 'opacity:.4' : ''}" onclick="App.addCart('${p.id}')"><button class="fvB${p.favorito ? ' on' : ''}" title="Favorito" onclick="event.stopPropagation();App.fav('${p.id}')">${p.favorito ? '★' : '☆'}</button><div class="ic">${p.icono}</div><b>${esc(p.nombre)}</b><small>${p.varios ? 'Precio libre' : esc(p.categoria) + ' · ' + p.stock + ' disp.'}</small><div class="row"><span class="pr">${p.varios ? '$ —' : fmt(p.precio)}${+p.precio2 ? `<small style="display:block;font-size:11px;color:var(--mut);font-weight:400">P2 ${fmt(p.precio2)}</small>` : ''}</span><span class="tag t-am">+ Agregar</span></div></div>`).join('')}</div></div>
   <div class="card c4 posC${window._cartOpen ? ' open' : ''}" style="grid-column:span 4;align-self:start;position:sticky;top:20px"><div class="cbar" onclick="App.tgCart()"><span>🛒 ${cart.reduce((a, i) => a + i.cant, 0)} · <b>${fmt(tot, 'USD')}</b></span><span>${window._cartOpen ? 'Ocultar ▼' : 'Ver venta ▲'}</span></div><div class="cbody"><h3>Venta actual <span>${cart.length ? `<button class="pill del" onclick="App.vaciar()">Vaciar</button> ` : ''}${cart.length}</span></h3>
   ${cart.length ? cart.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><div><b style="font-size:14px">${esc(i.nombre)}</b><br><small style="color:var(--mut)">${i.lista > i.precio + 0.004 ? `<s>${fmt(i.lista)}</s> <b style="color:var(--amber2)">${fmt(i.precio)}</b> 🏷` : fmt(i.precio)}</small>${i.p2 ? ` <span class="pp"><button class="${i.nivel === 1 ? 'on' : ''}" onclick="App.nivel('${i.k}',1)">P1</button><button class="${i.nivel === 2 ? 'on' : ''}" onclick="App.nivel('${i.k}',2)">P2</button></span>` : ''}</div><div style="display:flex;gap:6px;align-items:center"><button class="pill" onclick="App.qty('${i.k}',-1)">−</button>${i.cant}<button class="pill" onclick="App.qty('${i.k}',1)">+</button>${i.varios ? '' : `<button class="pill${i.lista > i.precio + 0.004 ? ' on' : ''}" title="Descuento" onclick="App.descuento('${i.k}')">🏷</button>`}<button class="pill del" title="Quitar" onclick="App.quitar('${i.k}')">🗑</button></div></div>`).join('') : '<div class="empty">Toca un producto para agregarlo</div>'}
   <div class="sum">${descT ? `<div><span style="color:var(--mut)">Subtotal</span><span>${fmt(subCart(), 'USD')}</span></div><div><span style="color:var(--amber2)">🏷 Descuento</span><span style="color:var(--amber2)">− ${fmt(descT.monto, 'USD')}</span></div>` : ''}<div class="tot"><span>Total</span><span>${fmt(tot, 'USD')}</span></div><div><span style="color:var(--mut)">En bolívares</span><span>${fmt(tot, 'VES')}</span></div></div>
@@ -409,6 +411,7 @@ const App = window.App = {
   part() { const cur = document.querySelector('#res'); if (!cur) return render(); const t = document.createElement('div'); t.innerHTML = V[this.page](); const nu = t.querySelector('#res'); if (!nu) return render(); cur.classList.add('noanim'); cur.innerHTML = nu.innerHTML; },
   go(p, keep) { if (p !== 'cashea') CX.cid = ''; this.page = p; if (!keep) { window._q = ''; window._qc = ''; } location.hash = p; render(); },
   setCur(c) { CUR = c; localStorage.setItem('mlp_cur', c); render(); },
+  async fav(id) { const p = db().productos.find(x => x.id === id); if (!p) return; p.favorito = !p.favorito; render(); try { await store.setFav(id, p.favorito); toast(p.favorito ? '⭐ Agregado a favoritos' : 'Quitado de favoritos'); } catch (e) { p.favorito = !p.favorito; render(); toast('No se pudo guardar el favorito'); } },
   addCart(id) { sinDT(); const p = db().productos.find(p => p.id === id); if (p?.varios) return this.variosForm(p); if (!p || p.stock <= 0) return toast('Sin existencia'); const it = cart.find(i => i.productoId === id); if (it) { if (it.cant < p.stock) it.cant++; } else cart.push({ k: id, productoId: id, nombre: p.nombre, precio: +p.precio, p1: +p.precio, p2: +p.precio2 || 0, nivel: 1, cant: 1 }); render(); },
   nivel(id, n) { const it = cart.find(i => i.k === id); it.nivel = n; it.precio = n === 2 ? it.p2 : it.p1; delete it.lista; delete it.auth; sinDT(); render(); },
   quitarDT() { descT = null; render(); },
@@ -806,7 +809,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=60'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=61'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
