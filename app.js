@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=62';
+import { store, today, daysAgo } from './store.js?v=63';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -318,7 +318,7 @@ V.despacho = () => {
   ${lst.map(v => { const c = cli(v.clienteId), n = v.items.filter(i => i.despachado).length; return `<div class="card c6"><h3><span>#${v.numero} · ${esc(c?.nombre || 'Mostrador')}</span><span class="tag ${n === v.items.length ? 't-ok' : n ? 't-am' : 't-bad'}">${n}/${v.items.length}</span></h3>
    <small style="color:var(--mut)">${fdate(v.fecha)}${c?.telefono ? ' · ' + esc(c.telefono) : ''}${c?.direccion ? '<br>📍 ' + esc(c.direccion) : ''}</small>
    <div style="margin-top:8px">${v.items.map(i => `<label class="dsp ${i.despachado ? 'ok' : ''}"><input type="checkbox" ${i.despachado || DS.sel[i.id] ? 'checked' : ''} ${i.despachado ? 'disabled' : ''} onchange="DS.sel['${i.id}']=this.checked;App.go('despacho')"><span><b>${i.cant} × ${esc(i.nombre)}</b>${i.despachado ? `<small>Despachado ${i.despachado_en ? new Date(i.despachado_en).toLocaleString('es-VE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}${i.despachado_por ? ' · ' + esc(i.despachado_por) : ''}</small>` : ''}</span></label>`).join('')}</div>
-   <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap" class="dspb">${(() => { const pi = v.items.filter(i => !i.despachado), ns = pi.filter(i => DS.sel[i.id]).length; return pi.length ? `<button class="btn pri" ${ns ? '' : 'disabled style="opacity:.45"'} onclick="App.despacharSel('${v.id}')">🚚 Despachado${ns ? ' (' + ns + ')' : ''}</button>${pi.length > 1 ? `<button class="btn gh" onclick="App.despacharTodo('${v.id}')">✓ Despachar todo</button>` : ''}` : ''; })()}<button class="btn gh" onclick="App.verVenta('${v.id}',1)">Ver venta</button></div></div>`; }).join('') || `<div class="card c12"><div class="empty">${q ? 'Nada coincide' : DS.tab === 'pend' ? 'Nada por despachar en este período 🎉' : 'No hay ventas despachadas en este período'}</div></div>`}</div>`;
+   <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap" class="dspb">${(() => { const pi = v.items.filter(i => !i.despachado), ns = pi.filter(i => DS.sel[i.id]).length; return pi.length ? `<button class="btn pri" ${ns ? '' : 'disabled style="opacity:.45"'} onclick="App.despacharSel('${v.id}')">🚚 Despachado${ns ? ' (' + ns + ')' : ''}</button>${pi.length > 1 ? `<button class="btn gh" onclick="App.despacharTodo('${v.id}')">✓ Despachar todo</button>` : ''}` : ''; })()}<button class="btn gh" onclick="App.verVenta('${v.id}',1)">Ver venta</button><button class="btn gh prt" onclick="PRT.ticket('${v.id}')">🖨️ Imprimir</button></div></div>`; }).join('') || `<div class="card c12"><div class="empty">${q ? 'Nada coincide' : DS.tab === 'pend' ? 'Nada por despachar en este período 🎉' : 'No hay ventas despachadas en este período'}</div></div>`}</div>`;
 };
 
 // ---------- reportes ----------
@@ -406,6 +406,30 @@ async function shareTicket(blob, num) {
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Ticket de compra' }); } catch (e) { } return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); toast('Ticket descargado: adjúntalo en WhatsApp');
 }
+
+
+// ---------- impresión térmica 80 mm ----------
+function printHTML(body, titulo) {
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+  const d = fr.contentWindow.document;
+  d.open(); d.write(`<!doctype html><html><head><meta charset="utf-8"><title>${titulo}</title><style>
+  @page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}
+  body{width:72mm;margin:0 auto;padding:0 0 6mm;font:12px/1.35 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .c{text-align:center}.b{font-weight:700}.s{font-size:10.5px}.xl{font-size:17px;font-weight:800}.lg{font-size:14px;font-weight:700}
+  .hr{border-top:1px dashed #000;margin:5px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:last-child{text-align:right;white-space:nowrap}
+  img.logo{display:block;width:46mm;margin:0 auto 4px;filter:grayscale(1) contrast(1.4)}
+  .it{margin:3px 0}.chk{display:flex;gap:6px;margin:5px 0}.chk i{display:inline-block;width:11px;height:11px;border:1.5px solid #000;flex:none;margin-top:2px}
+  .firma{margin-top:26px;border-top:1px solid #000;padding-top:2px;text-align:center;font-size:10.5px}
+  .pb{page-break-before:always;break-before:page}
+  </style></head><body>${body}</body></html>`); d.close();
+  const go = () => { const st = d.createElement('style'); st.textContent = `@page{size:80mm ${Math.ceil(d.body.scrollHeight * 25.4 / 96) + 4}mm;margin:0}`; d.head.appendChild(st); try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('No se pudo imprimir'); } setTimeout(() => fr.remove(), 60000); };
+  const ims = [...d.images]; if (!ims.length) return setTimeout(go, 150);
+  let n = 0; const fin = () => { if (++n >= ims.length) setTimeout(go, 150); }; ims.forEach(i => i.complete ? fin() : (i.onload = i.onerror = fin));
+}
+window.PRT = {
+  async ticket(id) { const v = db().ventas.find(x => x.id === id); if (!v) return; const b = await ticketBlob(v), r = new FileReader();
+    r.onload = () => printHTML(`<img src="${r.result}" style="display:block;width:72mm;filter:grayscale(1) contrast(1.25)">`, 'Ticket ' + v.numero); r.readAsDataURL(b); },
+};
 
 const App = window.App = {
   page: 'tablero',
@@ -530,6 +554,7 @@ const App = window.App = {
     ${solo ? '' : `<button class="btn pri block" id="tkSh" disabled>Preparando ticket…</button>
     <div class="row2" style="margin-top:10px"><a class="btn gh" target="_blank" href="https://wa.me/${waNum(c?.telefono)}?text=${encodeURIComponent(txtCli)}">💬 WhatsApp cliente</a><a class="btn gh" target="_blank" href="https://wa.me/${waNum(tk.almacen)}?text=${encodeURIComponent(txtAlm)}">📦 Enviar a almacén</a></div>`}
     ${!solo && v.tipo === 'credito' && v.saldo > 0.009 ? `<div class="row2" style="margin-top:10px"><button class="btn gh" onclick="document.querySelector('.ov').remove();App.abonoForm('${v.id}')">Abonar</button><button class="btn gh" onclick="document.querySelector('.ov').remove();App.historial('${v.id}')">Historial de abonos</button></div>` : ''}
+    <button class="btn gh block prt" style="margin-top:10px" onclick="PRT.ticket('${v.id}')">🖨️ Imprimir ticket</button>
     ${!solo && esJefe() ? `<button class="btn gh block del" style="margin-top:10px" onclick="App.anular('${v.id}')">Anular venta</button>` : ''}
     <button class="btn gh block" style="margin-top:10px" onclick="document.querySelector('.ov').remove()">Cerrar</button>`);
     ticketBlob(v).then(b => { const im = o.querySelector('#tkImg'), bt = o.querySelector('#tkSh'); if (!im) return; im.src = URL.createObjectURL(b); if (!bt) return; bt.disabled = false; bt.textContent = '🧾 Enviar ticket (imagen)'; bt.onclick = () => shareTicket(b, v.numero); });
@@ -655,8 +680,10 @@ const App = window.App = {
     <button class="btn pri block" id="waCli" style="margin-top:12px" disabled>Preparando ticket…</button>
     <button class="btn ${nDue ? 'gh' : 'gh'} block" id="waDue" style="margin-top:10px" disabled>Preparando ticket…</button>
     <div id="waMsg" style="text-align:center;font-size:13px;color:var(--mut);margin-top:8px">Se copia la imagen del ticket y se abre el chat: mantén presionado el mensaje y toca <b>Pegar</b>.</div>
+    <button class="btn gh block prt" style="margin-top:10px" onclick="PRT.ticket('${v.id}')">🖨️ Imprimir ticket</button>
     <img id="tkImg" class="tkprev" alt="Ticket">
     <button class="btn gh block" style="margin-top:10px" onclick="document.querySelector('.ov').remove();window._cartOpen=false;App.go('vender')">Listo</button>`);
+    if (!mov) setTimeout(() => PRT.ticket(v.id), 400);
     ticketBlob(v).then(b => {
       const im = document.querySelector('#tkImg'); if (!im) return; im.src = URL.createObjectURL(b);
       const sh = document.querySelector('#tkSh'); if (sh) { sh.disabled = false; sh.textContent = '🧾 Compartir ticket (elegir contacto)'; sh.onclick = () => shareTicket(b, v.numero); }
@@ -810,7 +837,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=62'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=63'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
