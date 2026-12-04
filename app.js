@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=64';
+import { store, today, daysAgo } from './store.js?v=65';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -206,6 +206,7 @@ V.ajustes = () => `<div class="grid">
   <button class="btn gh block" style="margin-top:10px" onclick="App.limpiar('movimientos')">🗂 Borrar todo excepto inventario, clientes y usuarios</button>
   <button class="btn gh block" style="margin-top:10px;color:var(--bad);border-color:var(--bad)" onclick="App.limpiar('todo')">⚠️ Borrar base de datos completa</button>
   <small style="display:block;margin-top:10px;color:var(--mut)">La configuración (tasa, Cashea, ticket, categorías) y los usuarios siempre se quedan.</small></div>` : ''}
+  <div class="card c6"><h3>Impresora del ticket (este equipo)</h3><div class="seg">${[['ninguna', 'Ninguna'], ['80', 'Tickera 80 mm']].map(([k, l]) => `<button class="${PRT.modo() === k ? 'on' : ''}" onclick="PRT.set('${k}')">${l}</button>`).join('')}</div><p style="color:var(--mut);font-size:12px;margin-top:10px">Con «Tickera 80 mm» el ticket se imprime solo al confirmar la venta. El envío por WhatsApp sigue igual en ambos casos. La tickera se escoge la primera vez en «Destino» de la ventana de impresión.</p></div>
   <div class="card c6"><h3>Sesión</h3><p style="margin-bottom:12px">${esc(db().usuario.nombre)} · <span class="tag t-in">${rol()}</span></p><button class="btn gh" onclick="App.logout()">Cerrar sesión</button></div></div>`;
 
 // ---------- cuentas por cobrar ----------
@@ -427,6 +428,8 @@ function printHTML(body, titulo) {
   let n = 0; const fin = () => { if (++n >= ims.length) setTimeout(go, 150); }; ims.forEach(i => i.complete ? fin() : (i.onload = i.onerror = fin));
 }
 window.PRT = {
+  modo() { return localStorage.getItem('mlp_prt') || 'ninguna'; },
+  set(m) { localStorage.setItem('mlp_prt', m); render(); toast(m === '80' ? 'Se imprimirá el ticket al confirmar cada venta' : 'Sin impresión automática'); },
   async ticket(id) { const v = db().ventas.find(x => x.id === id); if (!v) return; const b = await ticketBlob(v), r = new FileReader();
     r.onload = () => printHTML(`<img src="${r.result}" style="display:block;width:72mm;filter:grayscale(1) contrast(1.25)">`, 'Ticket ' + v.numero); r.readAsDataURL(b); },
 };
@@ -683,7 +686,7 @@ const App = window.App = {
     <button class="btn gh block prt" style="margin-top:10px" onclick="PRT.ticket('${v.id}')">🖨️ Imprimir ticket</button>
     <img id="tkImg" class="tkprev" alt="Ticket">
     <button class="btn gh block" style="margin-top:10px" onclick="document.querySelector('.ov').remove();window._cartOpen=false;App.go('vender')">Listo</button>`);
-    if (!mov) setTimeout(() => PRT.ticket(v.id), 400);
+    if (!mov && PRT.modo() === '80') setTimeout(() => PRT.ticket(v.id), 400);
     ticketBlob(v).then(b => {
       const im = document.querySelector('#tkImg'); if (!im) return; im.src = URL.createObjectURL(b);
       const sh = document.querySelector('#tkSh'); if (sh) { sh.disabled = false; sh.textContent = '🧾 Compartir ticket (elegir contacto)'; sh.onclick = () => shareTicket(b, v.numero); }
@@ -837,7 +840,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=64'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=65'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
