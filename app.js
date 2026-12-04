@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=63';
+import { store, today, daysAgo } from './store.js?v=64';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -144,7 +144,7 @@ V.inventario = () => {
   const ok = p => (!IF.cat || p.categoria === IF.cat) && (!IF.est || (!p.varios && (IF.est === 'reponer' ? p.stock <= p.min : IF.est === 'sin' ? p.stock <= 0 : p.stock > 0))) && pal.every(w => nq(p.nombre + ' ' + p.categoria).includes(w));
   const lista = db().productos.filter(ok), cats = todas.filter(c => lista.some(p => p.categoria === c));
   const filtrando = IF.q || IF.cat || IF.est;
-  return `${esJefe() ? '<div style="margin-bottom:16px"><button class="btn pri" onclick="App.prodForm()">+ Nuevo producto</button></div>' : ''}
+  return `<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">${esJefe() ? '<button class="btn pri" onclick="App.prodForm()">+ Nuevo producto</button>' : ''}<button class="btn gh" onclick="App.listaPDF(1)">🖨 Lista Precio 1</button><button class="btn gh" onclick="App.listaPDF(2)">🖨 Lista Precio 2</button></div>
   <input class="in" id="iq" placeholder="🔎 Buscar producto (ej. omega 140)" value="${esc(IF.q)}" autocomplete="off" oninput="IF.q=this.value;App.part()" style="margin-bottom:10px">
   <div class="row2" style="margin-bottom:8px"><select class="in" onchange="IF.cat=this.value;App.go('inventario',true)"><option value="">Todas las categorías</option>${todas.map(c => `<option ${c === IF.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><select class="in" onchange="IF.est=this.value;App.go('inventario',true)">${[['', 'Todas las existencias'], ['con', 'Con existencia'], ['reponer', 'Por reponer'], ['sin', 'Sin existencia']].map(([v, l]) => `<option value="${v}" ${v === IF.est ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div id="res"><div style="display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:13px;margin-bottom:4px"><span>${lista.length} de ${db().productos.length} productos · ${lista.filter(p => !p.varios).reduce((a, p) => a + (+p.stock || 0), 0)} uds</span>${filtrando ? `<button class="pill" onclick="IF.q='';IF.cat='';IF.est='';App.go('inventario',true)">✕ Limpiar</button>` : ''}</div>
@@ -837,7 +837,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=63'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=64'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
@@ -903,6 +903,27 @@ const App = window.App = {
       }
       const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140); doc.text(`${tk.nombre} · Página ${i} de ${n}`, W / 2, doc.internal.pageSize.getHeight() - 20, { align: 'center' }); }
       const name = `Reporte ${RP.tab === 'cashea' ? 'Cashea' : 'ventas'} ${r.d}${r.d !== r.h ? ' a ' + r.h : ''}.pdf`, blob = doc.output('blob'), f = new File([blob], name, { type: 'application/pdf' });
+      if (navigator.canShare?.({ files: [f] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [f], title: name }); } catch (e) { } } else doc.save(name);
+    } catch (e) { toast('No pude generar el PDF: ' + e.message); }
+  },
+  async listaPDF(n) {
+    toast('Generando lista de precios…');
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('https://esm.sh/jspdf@2.5.2'), import('https://esm.sh/jspdf-autotable@3.8.4')]);
+      const tasa = db().tasa.valor, tk = TK(), pr = p => n === 2 ? +p.precio2 || 0 : +p.precio || 0, $f = v => '$' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bs = v => 'Bs ' + (v * tasa).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const ps = db().productos.filter(p => !p.varios && pr(p) > 0).sort((a, b) => (a.categoria || '').localeCompare(b.categoria || '') || a.nombre.localeCompare(b.nombre));
+      if (!ps.length) return toast(n === 2 ? 'Ningún producto tiene Precio 2' : 'No hay productos con precio');
+      const doc = new jsPDF({ unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth(), nav = [15, 42, 71], amb = [242, 159, 5];
+      const lg = await logoImg(); if (lg) { const c = document.createElement('canvas'); c.width = lg.width; c.height = lg.height; c.getContext('2d').drawImage(lg, 0, 0); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 40, 28, 110, 110 * lg.height / lg.width); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...nav); doc.text(`Lista de precios · Precio ${n}`, W - 40, 46, { align: 'right' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(90);
+      doc.text([`${tk.nombre}${tk.rif ? ' · RIF ' + tk.rif : ''}`, `${ps.length} productos · Tasa BCV: ${tasa} Bs/$`, `Generada ${new Date().toLocaleString('es-VE')}`], W - 40, 64, { align: 'right' });
+      doc.setDrawColor(...amb); doc.setLineWidth(2); doc.line(40, 100, W - 40, 100);
+      const body = []; let cat = null;
+      ps.forEach(p => { if (p.categoria !== cat) { cat = p.categoria; body.push([{ content: cat || 'Sin categoría', colSpan: 3, styles: { fontStyle: 'bold', fillColor: [253, 240, 214], textColor: nav } }]); } body.push([p.nombre, { content: $f(pr(p)), styles: { fontStyle: 'bold', halign: 'right' } }, { content: bs(pr(p)), styles: { halign: 'right' } }]); });
+      autoTable(doc, { startY: 112, head: [['Producto', 'Precio $', 'Precio Bs']], body, theme: 'grid', headStyles: { fillColor: nav, textColor: 255 }, columnStyles: { 1: { cellWidth: 90 }, 2: { cellWidth: 120 } }, styles: { fontSize: 10, cellPadding: 5, lineColor: [225, 228, 233] }, margin: { left: 40, right: 40 } });
+      const np = doc.getNumberOfPages(); for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140); doc.text(`${tk.nombre} · Lista Precio ${n} · Página ${i} de ${np}`, W / 2, doc.internal.pageSize.getHeight() - 20, { align: 'center' }); }
+      const name = `Lista de precios ${n} ${today()}.pdf`, f = new File([doc.output('blob')], name, { type: 'application/pdf' });
       if (navigator.canShare?.({ files: [f] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [f], title: name }); } catch (e) { } } else doc.save(name);
     } catch (e) { toast('No pude generar el PDF: ' + e.message); }
   },
