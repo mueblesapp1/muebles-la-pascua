@@ -85,6 +85,8 @@ export const store = {
   async fijarPin(pin) { ok(await sb.rpc('fijar_pin', { p_pin: pin })); },
   async tienePin() { return ok(await sb.rpc('tiene_pin')); },
   liveAuth(cb) { sb.channel('autoriz').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'autorizaciones' }, x => cb(x.new)).subscribe(); },
+  async respaldoCompleto() { return ok(await sb.rpc('respaldo_completo')); },
+  async restaurar(j) { const r = ok(await sb.rpc('restaurar_respaldo', { p: j })); await this.load(); return r; },
   async limpiar(modo) { ok(await sb.rpc('limpiar_datos', { p_modo: modo })); await this.load(); },
   async borrarDemo() { ok(await sb.from('ventas').delete().eq('demo', true)); ok(await sb.from('gastos').delete().eq('demo', true)); ok(await sb.from('productos').delete().eq('demo', true)); ok(await sb.from('clientes').delete().eq('demo', true)); await this.load(); },
   live(cb) { sb.channel('cambios').on('postgres_changes', { event: '*', schema: 'public', table: 'ventas' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'abonos' }, cb).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'venta_items' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'compras' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'pagos_proveedor' }, cb).subscribe(); },

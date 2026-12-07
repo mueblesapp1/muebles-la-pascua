@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=66';
+import { store, today, daysAgo } from './store.js?v=67';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -197,7 +197,7 @@ V.ajustes = () => `<div class="grid">
   ${esJefe() ? `<div class="card c6"><h3>Cashea</h3><div class="fld"><label>Comisión sobre lo financiado (%)</label><input class="in" id="comIn" type="text" autocomplete="off" inputmode="decimal" value="${db().config.comisionCashea}"></div><button class="btn gh" onclick="App.setCom()">Guardar</button></div>` : ''}
   ${esJefe() ? `<div class="card c6"><h3>Ticket de venta</h3>${(t => `<div class="fld"><label>Nombre del negocio</label><input class="in" id="tkN" value="${esc(t.nombre)}"></div><div class="row2"><div class="fld"><label>RIF</label><input class="in" id="tkR" placeholder="J-" value="${esc(t.rif)}"></div><div class="fld"><label>Teléfono</label><input class="in" id="tkT" inputmode="tel" value="${esc(t.telefono)}"></div></div><div class="fld"><label>Dirección</label><input class="in" id="tkD" value="${esc(t.direccion)}"></div><div class="fld"><label>Instagram</label><input class="in" id="tkI" placeholder="@" value="${esc(t.instagram)}"></div><div class="fld"><label>WhatsApp del dueño (recibe cada venta)</label><input class="in" id="tkW" inputmode="tel" placeholder="0414-0000000" value="${esc(t.dueno || '')}"></div><div class="fld"><label>WhatsApp del almacén</label><input class="in" id="tkA" inputmode="tel" placeholder="0414-0000000" value="${esc(t.almacen || '')}"></div><div class="fld"><label>Mensaje al pie</label><input class="in" id="tkP" value="${esc(t.pie)}"></div><div class="tkchk">${[['logo', 'Logo'], ['bs', 'Monto en Bs'], ['cliente', 'Datos del cliente'], ['pagos', 'Formas de pago'], ['garantia', 'Garantía'], ['vendedor', 'Vendedor']].map(([k, l]) => `<label><input type="checkbox" id="tk_${k}" ${t[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div><div class="row2"><button class="btn gh" onclick="App.tkPrev()">Vista previa</button><button class="btn pri" onclick="App.tkSave()">Guardar</button></div>`)(TK())}</div>` : ''}
   ${esJefe() ? `<div class="card c6"><h3>Categorías</h3><div class="chips">${CATS().map((c, k) => `<span class="chip">${esc(c)}<button onclick="App.catDel(${k})" title="Quitar">×</button></span>`).join('')}</div><div class="row2" style="margin-top:12px"><input class="in" id="catIn" placeholder="Nueva categoría"><button class="btn pri" onclick="App.catAdd()">+ Agregar</button></div></div>` : ''}
-  <div class="card c6"><h3>Respaldo</h3><p style="color:var(--mut);margin-bottom:14px">Descarga toda la base de datos en un Excel, una hoja por tabla.</p><button class="btn pri" onclick="App.respaldar()">⬇ Respaldar ahora</button></div>
+  ${esJefe() ? `<div class="card c6"><h3>Respaldo</h3><p style="color:var(--mut);margin-bottom:14px">Descarga una copia completa de todo: un archivo para restaurar y un Excel para leer. Guárdalos en tu Drive o en tu correo.</p><button class="btn pri block" onclick="App.respaldar()">⬇ Respaldar ahora</button><button class="btn gh block" style="margin-top:10px" onclick="App.restaurarPick()">⟲ Restaurar respaldo</button><input type="file" id="rsFile" accept=".json,application/json" style="display:none" onchange="App.restaurarFile(this)"><p style="color:var(--mut);font-size:12px;margin-top:10px">Restaurar reemplaza las ventas, el inventario, los clientes, las compras y la configuración por los del archivo. Los usuarios no se tocan.</p></div>` : ''}
   ${esJefe() ? `<div class="card c6"><h3>Usuarios <button class="pill" onclick="App.userForm()">+ Nuevo usuario</button></h3>${db().perfiles.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px"><span>${esc(u.nombre)}<br><small style="color:var(--mut)">${esc(u.email || '')}</small></span><span style="display:flex;gap:6px;align-items:center">${u.rol === 'dueno' ? `<span class="tag t-vi">Dueño${u.id === db().usuario.id ? ' (tú)' : ''}</span>` : `<span class="tag ${u.activo ? 't-in' : 't-bad'}">${u.activo ? u.rol : 'Bloqueado'}</span>`}${u.rol === 'dueno' && rol() !== 'dueno' ? '' : `<button class="pill" onclick="App.userForm('${u.id}')">Editar</button>`}</span></div>`).join('')}<p style="color:var(--mut);font-size:12px;margin-top:10px">El dueño y los administradores crean usuarios y eligen a qué módulos entra cada uno.</p>
 </div>
   ` : ''}${rol() === 'dueno' ? `
@@ -854,7 +854,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=66'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=67'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
@@ -988,14 +988,30 @@ const App = window.App = {
     add('Cashea', r.cas.map(v => ({ Numero: v.numero, Fecha: v.fecha, Cliente: cli(v.clienteId), 'Total $': v.total, 'Inicial $': v.inicial, 'Financiado $': v.financiado, 'Comisión $': v.comision, 'Neto $': v.netoCashea, Estado: v.liquidado ? 'Recibido' : 'Pendiente' })).concat(r.cas.length ? [{ Numero: '', Fecha: '', Cliente: 'TOTALES', 'Total $': r.tk, 'Inicial $': r.ini, 'Financiado $': r.fin, 'Comisión $': r.com, 'Neto $': r.neto, Estado: '' }] : []));
     XLSX.writeFile(wb, `Reporte ${r.d}${r.d !== r.h ? ' a ' + r.h : ''}.xlsx`);
   },
-  async respaldar() {
-    const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
-    const wb = XLSX.utils.book_new(), d = db();
-    const add = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), n);
-    add('Ventas', d.ventas.map(({ venta_items, items, ...v }) => v));
-    add('Detalle ventas', d.ventas.flatMap(v => (v.items || []).map(i => ({ venta: v.numero, fecha: v.fecha, ...i }))));
-    add('Productos', d.productos); add('Clientes', d.clientes); add('Gastos', d.gastos); add('Usuarios', d.perfiles);
-    XLSX.writeFile(wb, `Respaldo Muebles La Pascua ${today()}.xlsx`); toast('Respaldo descargado');
+  async respaldar(silencioso) {
+    const j = await store.respaldoCompleto(), f = `Respaldo Muebles La Pascua ${today()} ${new Date().toTimeString().slice(0, 5).replace(':', 'h')}`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j)], { type: 'application/json' })); a.download = f + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    if (silencioso) return;
+    try {
+      const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs'), wb = XLSX.utils.book_new();
+      const plano = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.stringify(v) : v]));
+      for (const [n, rows] of Object.entries(j)) if (Array.isArray(rows)) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows.map(plano) : [{}]), n.slice(0, 31));
+      setTimeout(() => XLSX.writeFile(wb, f + '.xlsx'), 600);
+    } catch (e) { }
+    toast('Respaldo descargado');
+  },
+  restaurarPick() { $('#rsFile').value = ''; $('#rsFile').click(); },
+  async restaurarFile(inp) {
+    const file = inp.files[0]; if (!file) return;
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { return toast('Ese archivo no es un respaldo (.json)'); }
+    if (j.app !== 'muebles-la-pascua' || !Array.isArray(j.productos)) return toast('Ese archivo no es un respaldo de Muebles La Pascua');
+    const fe = j.fecha ? new Date(j.fecha).toLocaleString('es-VE') : '?';
+    if (!confirm(`Respaldo del ${fe}\n${j.productos.length} productos · ${j.ventas.length} ventas · ${(j.clientes || []).length} clientes\n\nSe REEMPLAZARÁ todo lo que hay ahora en la app por este respaldo. Antes te descargo una copia de lo actual.\n\n¿Continuar?`)) return;
+    if (prompt('Para confirmar escribe RESTAURAR') !== 'RESTAURAR') return toast('Cancelado');
+    try {
+      toast('Guardando copia de lo actual…'); await App.respaldar(true);
+      toast('Restaurando…'); await store.restaurar(j); render(); toast('Respaldo restaurado ✓');
+    } catch (e) { toast('Error: ' + e.message); }
   },
   async logout() { await store.logout(); render(); },
   palette() {
