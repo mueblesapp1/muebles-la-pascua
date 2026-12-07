@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=68';
+import { store, today, daysAgo } from './store.js?v=69';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -14,6 +14,7 @@ const modsDef = r => r === 'almacen' ? ['despacho', 'inventario', 'compras'] : r
 const puede = k => k === 'ajustes' || ['dueno', 'admin'].includes(rol()) || (db().usuario?.modulos || modsDef(rol())).includes(k);
 
 // ---------- formato ----------
+const nf = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = (usd, cur = CUR) => cur === 'USD'
   ? '$' + (+usd).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   : 'Bs ' + (usd * db().tasa.valor).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -396,7 +397,7 @@ async function ticketBlob(v, t = TK()) {
   if (v.tipo === 'credito' && !v.abono) { y += 6; lr('Inicial pagada', '$' + (+v.inicial).toFixed(2), { z: 21 }); lr('Saldo a crédito', '$' + (+(v.saldo ?? v.financiado)).toFixed(2), { z: 21, b: 1 }); }
   if (v.abono) { y += 6; lr('Abono recibido', '$' + (+v.abono).toFixed(2), { z: 22, b: 1 }); lr('Saldo pendiente', '$' + (+v.saldo).toFixed(2), { z: 21, c: '#5b6573' }); }
   if (v.tipo === 'cashea') { y += 6; lr('Inicial pagada', '$' + (+v.inicial).toFixed(2), { z: 21 }); lr('Financiado con Cashea', '$' + (v.total - v.inicial).toFixed(2), { z: 21, c: '#5b6573' }); }
-  if (t.pagos && v.pagos?.length) { y += 6; txt('Forma de pago', { z: 18, b: 1, c: '#5b6573' }); y += 28; v.pagos.forEach(p => lr(p.metodo, `${p.moneda === 'Bs' ? 'Bs ' : '$'}${(+p.monto).toFixed(2)}`, { z: 19, c: '#5b6573' })); }
+  if (t.pagos && v.pagos?.length) { y += 6; txt('Forma de pago', { z: 18, b: 1, c: '#5b6573' }); y += 28; v.pagos.forEach(p => lr(p.metodo, `${p.moneda === 'Bs' ? 'Bs ' : '$'}${nf(p.monto)}`, { z: 19, c: '#5b6573' })); }
   y += 6; hr(); txt(t.pie, { b: 1, z: 22, a: 'center', c: '#F29F05' }); y += 40;
   const o = document.createElement('canvas'); o.width = W; o.height = y; const ox = o.getContext('2d'); ox.drawImage(c, 0, 0);
   ox.fillStyle = '#F29F05'; ox.fillRect(0, 0, W, 8);
@@ -566,7 +567,7 @@ const App = window.App = {
     <div class="sum">${(v.items || []).map(i => `<div><span>${i.despachado ? '✅' : '⏳'} ${i.cant} × ${esc(i.nombre)}</span><span>${fmt(i.precio * i.cant)}</span></div>`).join('')}
      ${+v.descuento > 0 ? `<div><span style="color:var(--amber2)">🏷 Descuento${v.autorizado_por ? ' · autorizó ' + esc(v.autorizado_por) : ''}</span><span style="color:var(--amber2)">− ${fmt(+v.descuento, 'USD')}</span></div>` : ''}<div class="tot"><span>Total</span><span>${fmt(v.total, 'USD')}</span></div><div><span style="color:var(--mut)">En bolívares (tasa ${v.tasa || T})</span><span>Bs ${(v.total * (+v.tasa || T)).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
      ${v.tipo !== 'contado' ? `<div><span>Inicial</span><span>${fmt(v.inicial)}</span></div>` : ''}${v.tipo === 'cashea' ? `<div><span>Financia Cashea</span><span>${fmt(v.financiado)}</span></div><div><span>Liquidación</span><span>${v.liquidado ? 'Recibida' : 'Pendiente'}</span></div>` : ''}${v.tipo === 'credito' ? `<div><span>Abonado</span><span class="up">${fmt(v.abonado)}</span></div><div><span>Saldo</span><b class="${v.saldo > 0.009 ? 'down' : 'up'}">${fmt(v.saldo)}</b></div>` : ''}
-     ${(v.pagos || []).map(p => `<div><span style="color:var(--mut)">${esc(p.metodo)}</span><span>${p.moneda === 'Bs' ? 'Bs ' + (+p.monto).toFixed(2) : '$' + (+p.monto).toFixed(2)}</span></div>`).join('')}</div>
+     ${(v.pagos || []).map(p => `<div><span style="color:var(--mut)">${esc(p.metodo)}</span><span>${p.moneda === 'Bs' ? 'Bs ' + nf(p.monto) : '$' + nf(p.monto)}</span></div>`).join('')}</div>
     <img id="tkImg" class="tkprev" alt="Ticket">
     ${solo ? '' : `<button class="btn pri block" id="tkSh" disabled>Preparando ticket…</button>
     <div class="row2" style="margin-top:10px"><a class="btn gh" target="_blank" href="https://wa.me/${waNum(c?.telefono)}?text=${encodeURIComponent(txtCli)}">💬 WhatsApp cliente</a><a class="btn gh" target="_blank" href="https://wa.me/${waNum(tk.almacen)}?text=${encodeURIComponent(txtAlm)}">📦 Enviar a almacén</a></div>`}
@@ -688,7 +689,7 @@ const App = window.App = {
   recibo(v, pre) {
     const cli = db().clientes.find(c => c.id === v.clienteId), tk = TK(), T = db().tasa.valor, $2 = n => '$' + (+n || 0).toFixed(2);
     const tipoTx = { cashea: 'Cashea', credito: 'Crédito' }[v.tipo] || 'Contado';
-    const pagosTx = (v.pagos || []).map(x => `${x.metodo}: ${x.moneda === 'Bs' ? 'Bs ' + (+x.monto).toFixed(2) : $2(x.monto)}`).join('\n');
+    const pagosTx = (v.pagos || []).map(x => `${x.metodo}: ${x.moneda === 'Bs' ? 'Bs ' + nf(x.monto) : $2(x.monto)}`).join('\n');
     const garTx = (v.items || []).map(i => { const p = db().productos.find(p => p.id === (i.productoId || i.producto_id)); return p?.garantia_meses ? `• ${i.nombre}: ${p.garantia_meses} meses` : ''; }).filter(Boolean).join('\n');
     const nCli = waNum(cli?.telefono), nDue = waNum(tk.dueno), nAdm = waNum(tk.admin), mov = esMovil();
     const url = (n, t) => mov ? `whatsapp://send?phone=${n}${t ? '&text=' + encodeURIComponent(t) : ''}` : `https://wa.me/${n}${t ? '?text=' + encodeURIComponent(t) : ''}`;
@@ -856,7 +857,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=68'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=69'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
