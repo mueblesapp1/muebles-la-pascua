@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=69';
+import { store, today, daysAgo } from './store.js?v=70';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -247,7 +247,7 @@ V.cashea = () => {
 const VF = window.VF = { modo: 'hoy', d: today(), h: today(), tipo: '', q: '', vend: '' };
 const tipoTag = v => `<span class="tag ${v.tipo === 'cashea' ? 't-vi' : v.tipo === 'credito' ? 't-am' : 't-ok'}">${{ cashea: 'Cashea', credito: 'Crédito' }[v.tipo] || 'Contado'}</span>`;
 const esMovil = () => matchMedia('(max-width:900px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
-const pDe = (c, u) => u < 100 ? (c / (1 - u / 100)).toFixed(2) : '';
+const pDe = (c, u) => u < 100 ? String(Math.ceil(+(c / (1 - u / 100)).toFixed(2))) : '';
 const uDe = (c, p) => +p > 0 ? ((1 - c / p) * 100).toFixed(1) : '';
 const waNum = t => t ? '58' + String(t).replace(/\D/g, '').replace(/^58/, '').replace(/^0/, '') : '';
 V.ventas = () => {
@@ -857,7 +857,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=69'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=70'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
