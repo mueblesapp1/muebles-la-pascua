@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=71';
+import { store, today, daysAgo } from './store.js?v=72';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,8 +9,8 @@ const sinDT = () => { if (descT) { descT = null; toast('Se quitó el descuento a
 const db = () => store.db;
 const rol = () => db().usuario?.rol;
 const esJefe = () => ['dueno', 'admin'].includes(rol());
-const MODS = [['tablero', 'Tablero'], ['vender', 'Vender'], ['ventas', 'Ventas'], ['despacho', 'Por despachar'], ['inventario', 'Inventario'], ['cashea', 'Por cobrar'], ['compras', 'Compras'], ['porpagar', 'Por pagar'], ['caja', 'Caja'], ['clientes', 'Clientes'], ['reportes', 'Reportes']];
-const modsDef = r => r === 'almacen' ? ['despacho', 'inventario', 'compras'] : r === 'admin' ? MODS.map(m => m[0]) : r === 'cajero' ? ['vender', 'ventas', 'despacho', 'cashea', 'caja', 'clientes'] : ['vender', 'ventas', 'despacho', 'clientes'];
+const MODS = [['tablero', 'Tablero'], ['vender', 'Vender'], ['pagomovil', 'Pago Móvil'], ['ventas', 'Ventas'], ['despacho', 'Por despachar'], ['inventario', 'Inventario'], ['cashea', 'Por cobrar'], ['compras', 'Compras'], ['porpagar', 'Por pagar'], ['caja', 'Caja'], ['clientes', 'Clientes'], ['reportes', 'Reportes']];
+const modsDef = r => r === 'almacen' ? ['despacho', 'inventario', 'compras'] : r === 'admin' ? MODS.map(m => m[0]) : r === 'cajero' ? ['vender', 'pagomovil', 'ventas', 'despacho', 'cashea', 'caja', 'clientes'] : ['vender', 'pagomovil', 'ventas', 'despacho', 'clientes'];
 const puede = k => k === 'ajustes' || ['dueno', 'admin'].includes(rol()) || (db().usuario?.modulos || modsDef(rol())).includes(k);
 
 // ---------- formato ----------
@@ -33,12 +33,13 @@ const I = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.8.8 3 2.6 3.5 5.2"/>',
   truck: '<path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
   inbox: '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
   wallet: '<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2M6 6V4h12v2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
   cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-const NAV = [['tablero', 'Tablero', 'home'], ['vender', 'Vender', 'sell'], ['ventas', 'Ventas', 'list'], ['despacho', 'Despacho', 'truck'], ['inventario', 'Inventario', 'box'], ['cashea', 'Por cobrar', 'cashea'], ['compras', 'Compras', 'inbox'], ['porpagar', 'Por pagar', 'wallet'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'users'], ['reportes', 'Reportes', 'chart'], ['ajustes', 'Ajustes', 'cog']];
+const NAV = [['tablero', 'Tablero', 'home'], ['vender', 'Vender', 'sell'], ['pagomovil', 'Pago Móvil', 'phone'], ['ventas', 'Ventas', 'list'], ['despacho', 'Despacho', 'truck'], ['inventario', 'Inventario', 'box'], ['cashea', 'Por cobrar', 'cashea'], ['compras', 'Compras', 'inbox'], ['porpagar', 'Por pagar', 'wallet'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'users'], ['reportes', 'Reportes', 'chart'], ['ajustes', 'Ajustes', 'cog']];
 
 // ---------- cálculos ----------
 const enRango = (v, n) => v.fecha >= daysAgo(n - 1);
@@ -121,6 +122,13 @@ V.tablero = () => {
   </div>`;
 };
 
+V.pagomovil = () => `<div class="grid"><div class="card c6">
+  <div class="fld"><label>Teléfono del cliente (WhatsApp)</label><input class="in" id="pmTel" inputmode="tel" placeholder="0414-1234567" autocomplete="off" oninput="App.pmBus()"><div id="pmRes" style="margin-top:6px"></div></div>
+  <div class="fld"><label>Monto a pagar (opcional)</label><div class="row2"><input class="in" id="pmMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" oninput="App.pmCalc()"><select class="in" id="pmMon" onchange="App.pmCalc()"><option>$</option><option>Bs</option></select></div><div id="pmBs" style="margin-top:6px;font-size:13px;color:var(--mut)"></div></div>
+  <button class="btn pri block" onclick="App.pmEnviar()">📲 Enviar por WhatsApp</button>
+  <div style="text-align:center;font-size:13px;color:var(--mut);margin-top:10px">El cliente recibe un enlace donde toca <b>Copiar</b> en cada dato y lo pega en su banco.</div></div>
+  <div class="card c6"><h3>Datos que recibe</h3><div class="sum"><div><span>Bancos</span><b>Banesco 0134 · Venezuela 0102</b></div><div><span>Teléfono</span><b>0414-297.89.38</b></div><div><span>RIF</span><b>J-29858921-3</b></div></div>
+  <a class="btn gh block" style="margin-top:10px" target="_blank" href="https://muebleslapascua.com/pago.html">👀 Ver lo que ve el cliente</a></div></div>`;
 V.vender = () => {
   const q = (window._q || '').toLowerCase();
   const fav = !!window._fav, nFav = db().productos.filter(p => p.favorito).length;
@@ -610,6 +618,15 @@ const App = window.App = {
     o.querySelector('#xP').oninput = msg; o.querySelector('#xM').onchange = msg; setTimeout(() => o.querySelector('#xP').focus(), 50);
     o.querySelector('#xOk').onclick = () => { const u = +usd().toFixed(2), c = Math.max(1, +o.querySelector('#xC').value || 1), d = o.querySelector('#xD').value.trim() || 'Producto Varios'; if (!(u > 0)) return toast('Escribe el precio'); sinDT(); cart.push({ k: 'v' + Date.now(), productoId: p.id, nombre: d, precio: u, p1: u, p2: 0, nivel: 1, cant: c, varios: true }); closeSheet(); render(); };
   },
+  pmBus() { const q = $('#pmTel').value.replace(/\D/g, ''), r = $('#pmRes'); if (q.length < 4) { r.innerHTML = ''; return; }
+    const cs = db().clientes.filter(c => (c.telefono || '').replace(/\D/g, '').includes(q)).slice(0, 3);
+    r.innerHTML = cs.map(c => `<a href="#" class="tag t-ok" style="display:inline-flex;margin:0 6px 6px 0;padding:6px 10px" onclick="document.querySelector('#pmTel').value='${esc(c.telefono)}';document.querySelector('#pmRes').innerHTML='✓ ${esc(c.nombre).replace(/'/g, '')}';return false">${esc(c.nombre)} · ${esc(c.telefono)}</a>`).join(''); },
+  pmCalc() { const v = +($('#pmMonto').value || '').replace(',', '.') || 0, bs = $('#pmMon').value === 'Bs' ? v : v * db().tasa.valor; $('#pmBs').textContent = v > 0 ? 'El cliente paga Bs ' + bs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ($('#pmMon').value === '$' ? ' (tasa ' + db().tasa.valor + ')' : '') : ''; return bs; },
+  pmEnviar() { const n = waNum($('#pmTel').value); if (n.length < 12) return toast('Escribe el teléfono del cliente');
+    const bs = this.pmCalc(), bsTx = bs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const txt = `*${TK().nombre || 'Muebles La Pascua'}*\n${bs > 0 ? `Monto a pagar: *Bs ${bsTx}*\n\n` : ''}Toca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html${bs > 0 ? '?monto=' + bs.toFixed(2).replace('.', ',') : ''}\n\nBanesco (0134) o Banco de Venezuela (0102)\nTeléfono: 0414-297.89.38\nRIF: J-29858921-3\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
+    const url = esMovil() ? `whatsapp://send?phone=${n}&text=${encodeURIComponent(txt)}` : `https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
+    if (esMovil()) location.href = url; else window.open(url, '_blank'); },
   quitar(id) { cart = cart.filter(i => i.k !== id); sinDT(); render(); toast('Artículo quitado'); },
   tgCart() { window._cartOpen = !window._cartOpen; render(); },
   vaciar() { if (!confirm('¿Vaciar toda la venta actual?')) return; cart = []; descT = null; render(); },
@@ -864,7 +881,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=71'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=72'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
@@ -1054,7 +1071,7 @@ function loginView(modo = 'entrar', msg = '') {
 }
 
 // ---------- render ----------
-const TITLES = { compras: ['Compras', 'Facturas y notas de entrega que cargan el inventario'], porpagar: ['Cuentas por pagar', 'Lo que le debes a tus proveedores'], despacho: ['Por despachar', 'Marca cada producto cuando sale del almacén'], ventas: ['Ventas', 'Todas las ventas, con filtros y tickets'], reportes: ['Reportes', 'Ventas y Cashea por período'], tablero: ['Tablero gerencial', 'Lo que pasa en tu negocio, en una mirada'], vender: ['Punto de venta', 'Contado o Cashea, en segundos'], inventario: ['Inventario', 'Existencias, costos y márgenes'], cashea: ['Cuentas por cobrar', 'Crédito propio y Cashea'], caja: ['Caja del día', 'Entradas, gastos y saldo'], clientes: ['Clientes', 'Tu cartera y su historial'], ajustes: ['Ajustes', 'Tasa, comisiones, usuarios y respaldo'] };
+const TITLES = { pagomovil: ['Pago Móvil', 'Envía al cliente los datos para pagar, listos para copiar'], compras: ['Compras', 'Facturas y notas de entrega que cargan el inventario'], porpagar: ['Cuentas por pagar', 'Lo que le debes a tus proveedores'], despacho: ['Por despachar', 'Marca cada producto cuando sale del almacén'], ventas: ['Ventas', 'Todas las ventas, con filtros y tickets'], reportes: ['Reportes', 'Ventas y Cashea por período'], tablero: ['Tablero gerencial', 'Lo que pasa en tu negocio, en una mirada'], vender: ['Punto de venta', 'Contado o Cashea, en segundos'], inventario: ['Inventario', 'Existencias, costos y márgenes'], cashea: ['Cuentas por cobrar', 'Crédito propio y Cashea'], caja: ['Caja del día', 'Entradas, gastos y saldo'], clientes: ['Clientes', 'Tu cartera y su historial'], ajustes: ['Ajustes', 'Tasa, comisiones, usuarios y respaldo'] };
 function render() {
   if (!db().usuario) return loginView();
   if (!db().usuario.activo) return loginView('entrar', `Hola ${esc(db().usuario.nombre)}, tu usuario está creado. El dueño debe activarlo en Ajustes → Usuarios. <br><br><a href="#" onclick="App.logout();return false" style="color:var(--amber2)">Cerrar sesión</a>`);
