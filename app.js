@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=72';
+import { store, today, daysAgo } from './store.js?v=73';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -624,7 +624,7 @@ const App = window.App = {
   pmCalc() { const v = +($('#pmMonto').value || '').replace(',', '.') || 0, bs = $('#pmMon').value === 'Bs' ? v : v * db().tasa.valor; $('#pmBs').textContent = v > 0 ? 'El cliente paga Bs ' + bs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ($('#pmMon').value === '$' ? ' (tasa ' + db().tasa.valor + ')' : '') : ''; return bs; },
   pmEnviar() { const n = waNum($('#pmTel').value); if (n.length < 12) return toast('Escribe el teléfono del cliente');
     const bs = this.pmCalc(), bsTx = bs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const txt = `*${TK().nombre || 'Muebles La Pascua'}*\n${bs > 0 ? `Monto a pagar: *Bs ${bsTx}*\n\n` : ''}Toca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html${bs > 0 ? '?monto=' + bs.toFixed(2).replace('.', ',') : ''}\n\nBanesco (0134) o Banco de Venezuela (0102)\nTeléfono: 0414-297.89.38\nRIF: J-29858921-3\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
+    const txt = `*${TK().nombre || 'Muebles La Pascua'}*\n${bs > 0 ? `Monto a pagar: *Bs ${bsTx}*\n\n` : ''}Toca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html${bs > 0 ? '?monto=' + bs.toFixed(2).replace('.', ',') : ''}\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
     const url = esMovil() ? `whatsapp://send?phone=${n}&text=${encodeURIComponent(txt)}` : `https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
     if (esMovil()) location.href = url; else window.open(url, '_blank'); },
   quitar(id) { cart = cart.filter(i => i.k !== id); sinDT(); render(); toast('Artículo quitado'); },
@@ -657,7 +657,7 @@ const App = window.App = {
       if (pm) { m.insertAdjacentHTML('beforeend', '<button class="btn gh block" id="pmEnv" style="margin-top:10px;border-color:rgba(37,211,102,.6)">📲 Enviar datos de Pago Móvil por WhatsApp</button>');
         m.querySelector('#pmEnv').onclick = e => { e.preventDefault(); const bs = (pm.moneda === 'Bs' ? +pm.monto : +pm.monto * T()).toFixed(2), bsTx = (+bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           const c = db().clientes.find(c => c.id === o.querySelector('#cCli').value), n = waNum(c?.telefono);
-          const txt = `*${TK().nombre || 'Muebles La Pascua'}*\nMonto a pagar: *Bs ${bsTx}*\n\nToca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html?monto=${bs.replace('.', ',')}\n\nBanesco (0134) o Banco de Venezuela (0102)\nTeléfono: 0414-297.89.38\nRIF: J-29858921-3\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
+          const txt = `*${TK().nombre || 'Muebles La Pascua'}*\nMonto a pagar: *Bs ${bsTx}*\n\nToca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html?monto=${bs.replace('.', ',')}\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
           const url = esMovil() ? `whatsapp://send?${n ? 'phone=' + n + '&' : ''}text=${encodeURIComponent(txt)}` : `https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
           if (esMovil()) location.href = url; else window.open(url, '_blank'); }; } };
     const autoFill = () => { const a = pagos.find(x => x.auto); if (!a) return; const resto = Math.max(0, cobrar - pagos.filter(x => x !== a).reduce((s, x) => s + usdDe(x), 0)); a.monto = (a.moneda === 'Bs' ? resto * T() : resto).toFixed(2); const el = o.querySelector(`#pagos input[data-i="${pagos.indexOf(a)}"]`); if (el) el.value = a.monto; };
@@ -881,7 +881,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=72'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=73'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
