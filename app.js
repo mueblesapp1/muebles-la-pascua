@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=73';
+import { store, today, daysAgo } from './store.js?v=74';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -11,7 +11,7 @@ const rol = () => db().usuario?.rol;
 const esJefe = () => ['dueno', 'admin'].includes(rol());
 const MODS = [['tablero', 'Tablero'], ['vender', 'Vender'], ['pagomovil', 'Pago Móvil'], ['ventas', 'Ventas'], ['despacho', 'Por despachar'], ['inventario', 'Inventario'], ['cashea', 'Por cobrar'], ['compras', 'Compras'], ['porpagar', 'Por pagar'], ['caja', 'Caja'], ['clientes', 'Clientes'], ['reportes', 'Reportes']];
 const modsDef = r => r === 'almacen' ? ['despacho', 'inventario', 'compras'] : r === 'admin' ? MODS.map(m => m[0]) : r === 'cajero' ? ['vender', 'pagomovil', 'ventas', 'despacho', 'cashea', 'caja', 'clientes'] : ['vender', 'pagomovil', 'ventas', 'despacho', 'clientes'];
-const puede = k => k === 'ajustes' || ['dueno', 'admin'].includes(rol()) || (db().usuario?.modulos || modsDef(rol())).includes(k);
+const puede = k => k === 'pagomovil' ? puede('vender') || puede('cashea') : k === 'ajustes' || ['dueno', 'admin'].includes(rol()) || (db().usuario?.modulos || modsDef(rol())).includes(k);
 
 // ---------- formato ----------
 const nf = n => (+n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -881,7 +881,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=73'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=74'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }

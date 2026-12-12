@@ -1,5 +1,5 @@
-const C = 'mlp-v73';
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'styles.css?v=73', 'app.js?v=73', 'store.js?v=73', 'logo.png', 'mark.png']))); self.skipWaiting(); });
+const C = 'mlp-v74';
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'styles.css?v=74', 'app.js?v=74', 'store.js?v=74', 'logo.png', 'mark.png']))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
