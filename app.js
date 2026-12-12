@@ -1,4 +1,4 @@
-import { store, today, daysAgo } from './store.js?v=70';
+import { store, today, daysAgo } from './store.js?v=71';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -635,7 +635,14 @@ const App = window.App = {
     const T = () => db().tasa.valor;
     const usdDe = x => x.moneda === 'Bs' ? (+x.monto || 0) / T() : (+x.monto || 0);
     const pagoMsg = () => { const pag = pagos.reduce((a, x) => a + usdDe(x), 0), f = cobrar - pag, m = o.querySelector('#pagoMsg');
-      m.innerHTML = pagos.length === 1 ? `<span class="up">✓ Monto exacto con ${pagos[0].metodo}</span> <span style="color:var(--mut)">· para dividir el pago usa + Otro método</span>` : Math.abs(f) < 0.01 ? '<span class="up">✓ Pago completo</span>' : f > 0 ? `<span class="down">Faltan ${fmt(f, 'USD')} · ${fmt(f, 'VES')}</span>` : `<span class="down">Sobran ${fmt(-f, 'USD')} (vuelto)</span>`; };
+      m.innerHTML = pagos.length === 1 ? `<span class="up">✓ Monto exacto con ${pagos[0].metodo}</span> <span style="color:var(--mut)">· para dividir el pago usa + Otro método</span>` : Math.abs(f) < 0.01 ? '<span class="up">✓ Pago completo</span>' : f > 0 ? `<span class="down">Faltan ${fmt(f, 'USD')} · ${fmt(f, 'VES')}</span>` : `<span class="down">Sobran ${fmt(-f, 'USD')} (vuelto)</span>`;
+      const pm = pagos.find(x => x.metodo === 'Pago móvil' && +x.monto > 0);
+      if (pm) { m.insertAdjacentHTML('beforeend', '<button class="btn gh block" id="pmEnv" style="margin-top:10px;border-color:rgba(37,211,102,.6)">📲 Enviar datos de Pago Móvil por WhatsApp</button>');
+        m.querySelector('#pmEnv').onclick = e => { e.preventDefault(); const bs = (pm.moneda === 'Bs' ? +pm.monto : +pm.monto * T()).toFixed(2), bsTx = (+bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const c = db().clientes.find(c => c.id === o.querySelector('#cCli').value), n = waNum(c?.telefono);
+          const txt = `*${TK().nombre || 'Muebles La Pascua'}*\nMonto a pagar: *Bs ${bsTx}*\n\nToca el enlace y copia cada dato para tu Pago Móvil:\nhttps://muebleslapascua.com/pago.html?monto=${bs.replace('.', ',')}\n\nBanesco (0134) o Banco de Venezuela (0102)\nTeléfono: 0414-297.89.38\nRIF: J-29858921-3\n\nCuando pagues, envíanos el comprobante por aquí 🙌`;
+          const url = esMovil() ? `whatsapp://send?${n ? 'phone=' + n + '&' : ''}text=${encodeURIComponent(txt)}` : `https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
+          if (esMovil()) location.href = url; else window.open(url, '_blank'); }; } };
     const autoFill = () => { const a = pagos.find(x => x.auto); if (!a) return; const resto = Math.max(0, cobrar - pagos.filter(x => x !== a).reduce((s, x) => s + usdDe(x), 0)); a.monto = (a.moneda === 'Bs' ? resto * T() : resto).toFixed(2); const el = o.querySelector(`#pagos input[data-i="${pagos.indexOf(a)}"]`); if (el) el.value = a.monto; };
     const drawPagos = () => {
       if (pagos.length > 1) autoFill(); else { pagos[0].auto = false; pagos[0].monto = (pagos[0].moneda === 'Bs' ? cobrar * T() : cobrar).toFixed(2); }
@@ -857,7 +864,7 @@ const App = window.App = {
   },
   async liquidar(id) { await store.liquidar(id); toast('Liquidación marcada como recibida'); render(); },
   async setTasa() { const v = +$('#tasaIn').value; if (v > 0) { await store.setTasa(v); render(); toast('Tasa actualizada'); } },
-  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=70'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
+  async setCom() { const v = +$('#comIn').value; const { sb } = await import('./store.js?v=71'); await sb.from('config').update({ comision_cashea: v }).eq('id', 1); await store.load(); render(); toast('Comisión guardada'); },
   async bcv(force) {
     if (!esJefe()) return; if (!force && db().tasa.fecha === today()) return;
     try { const r = await (await fetch('https://ve.dolarapi.com/v1/dolares/oficial')).json(); if (r.promedio) { await store.setTasa(+r.promedio.toFixed(2), 'BCV'); render(); if (force) toast('Tasa BCV: ' + r.promedio.toFixed(2)); } } catch { if (force) toast('No pude traer la tasa, colócala manual'); }
